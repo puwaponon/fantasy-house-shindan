@@ -139,6 +139,7 @@ const shareStatus = document.getElementById("share-status");
 let currentQuestion = 0;
 let lastChosenType = null;
 let finalType = null;
+let resultLoadToken = 0;
 let scores = {};
 
 function showScreen(name) {
@@ -151,6 +152,9 @@ function resetQuiz() {
   currentQuestion = 0;
   lastChosenType = null;
   finalType = null;
+  resultLoadToken += 1;
+  resultImage.removeAttribute("src");
+  resultImage.alt = "";
   scores = Object.fromEntries(Object.keys(resultNames).map((key) => [key, 0]));
   shareStatus.textContent = "";
 }
@@ -211,9 +215,23 @@ function chooseResult() {
 
 function showResult() {
   finalType = chooseResult();
-  resultImage.src = `assets/result${finalType}.png`;
-  resultImage.alt = `診断結果 ${resultNames[finalType]}`;
-  showScreen("result");
+  const confirmedType = finalType;
+  const nextSrc = `assets/result${confirmedType}.png`;
+  const token = resultLoadToken + 1;
+  resultLoadToken = token;
+
+  resultImage.removeAttribute("src");
+  resultImage.alt = "";
+
+  const preloadImage = new Image();
+  preloadImage.onload = () => {
+    if (token !== resultLoadToken || confirmedType !== finalType) return;
+
+    resultImage.src = nextSrc;
+    resultImage.alt = `診断結果 ${resultNames[confirmedType]}`;
+    showScreen("result");
+  };
+  preloadImage.src = nextSrc;
 }
 
 async function shareResult() {
